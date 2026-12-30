@@ -11,14 +11,14 @@ func _ready() -> void:
 	_base = position
 	if randf() > 0.5:
 		_dir = -1.0
+	# Tint only procedural MeshInstance3D boxes; GLB meshes keep Kenney materials
 	var mesh := get_node_or_null("Mesh") as MeshInstance3D
-	if mesh:
+	if mesh and mesh.mesh is BoxMesh:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(randf_range(0.05, 0.4), randf_range(0.05, 0.35), randf_range(0.05, 0.4))
 		mesh.material_override = mat
 
 func _process(delta: float) -> void:
-	# Move along local -Z (car forward)
 	position += -transform.basis.z * speed * _dir * delta
 	var d: float = position.distance_to(_base)
 	if d > path_half:

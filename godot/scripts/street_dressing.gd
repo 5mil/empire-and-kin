@@ -19,6 +19,19 @@ func _props() -> void:
 		var n: Node3D = AssetContinuum.instantiate(s["id"], s["sz"], s["c"])
 		n.position = s["pos"]
 		add_child(n)
+	# Kenney Nature Kit trees when available
+	for i in range(mini(6, AssetContinuum.list_trees().size())):
+		var stem: String = AssetContinuum.pick_tree(i * 11)
+		if stem == "":
+			break
+		var tree: Node3D = AssetContinuum.instantiate(stem, Vector3(2, 6, 2), Color(0.15, 0.35, 0.12))
+		AssetContinuum.fit_to_size(tree, Vector3(2.5, 6.5, 2.5), true)
+		tree.position = Vector3(
+			[-18.0, 14.0, -8.0, 22.0, 5.0, -25.0][i],
+			0.0,
+			[12.0, -14.0, 20.0, 6.0, -22.0, -8.0][i]
+		)
+		add_child(tree)
 
 func _gates() -> void:
 	_gate(Vector3(0, 1, 42), "little_italy", "[E] Gate — Little Italy")

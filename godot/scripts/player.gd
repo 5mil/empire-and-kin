@@ -33,11 +33,24 @@ func _ready() -> void:
 	_spring.spring_length = camera_distance
 	_spring.position = Vector3(camera_side, camera_height, 0.0)
 	call_deferred("_bind_touch")
+	call_deferred("_apply_character_skin")
+
+func _apply_character_skin() -> void:
+	var stem: String = AssetContinuum.pick_character(0)
+	if stem == "":
+		return
+	var box := get_node_or_null("Mesh") as MeshInstance3D
+	if box:
+		box.visible = false
+	var vis: Node3D = AssetContinuum.instantiate(stem, Vector3(0.6, 1.7, 0.6), Color(0.4, 0.3, 0.25))
+	AssetContinuum.fit_to_size(vis, Vector3(0.7, 1.7, 0.7), true)
+	vis.name = "KenneyChar"
+	add_child(vis)
+	print("[player] skinned as %s" % stem)
 
 func _bind_touch() -> void:
 	_touch = get_tree().get_first_node_in_group("touch_controls")
 	if _touch == null:
-		# Scene may instance TouchControls without group yet
 		for n in get_tree().get_nodes_in_group("touch_controls"):
 			_touch = n
 			break
@@ -81,7 +94,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_try_enter_vehicle()
 
 func _physics_process(delta: float) -> void:
-	# Touch look
 	if _touch and _touch.has_method("consume_look_delta"):
 		var ld: Vector2 = _touch.consume_look_delta()
 		if ld != Vector2.ZERO:

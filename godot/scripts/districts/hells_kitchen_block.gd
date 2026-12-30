@@ -1,5 +1,5 @@
 extends Node3D
-## Hell's Kitchen — roads from real street rules + optional footprint JSON lots.
+## Hell's Kitchen — roads + Kenney City Kit buildings when GLBs are fetched.
 
 @export var avenue_count: int = 3
 @export var street_count: int = 4
@@ -63,7 +63,6 @@ func _build_grid() -> void:
 	if use_footprint_json and _load_footprint_buildings():
 		return
 
-	# Fallback procedural lots
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1948
 	for ai in range(avenue_count - 1):
@@ -101,22 +100,34 @@ func _load_footprint_buildings() -> bool:
 
 func _add_building(pos: Vector3, size: Vector3, seed_i: int) -> void:
 	var body := StaticBody3D.new()
-	body.position = pos
-	var mesh_i := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	mesh_i.mesh = box
-	mesh_i.material_override = _facade_material(seed_i, size)
-	body.add_child(mesh_i)
+	body.position = Vector3(pos.x, 0.0, pos.z)
+	body.name = "Bldg_%d" % seed_i
+	var stem: String = AssetContinuum.pick_building(seed_i)
+	var used_mesh := false
+	if stem != "":
+		var vis: Node3D = AssetContinuum.instantiate(stem, size, Color(0.4, 0.35, 0.3))
+		AssetContinuum.fit_to_size(vis, size, true)
+		body.add_child(vis)
+		used_mesh = true
+		if seed_i == 0:
+			print("[hk] buildings from AssetContinuum (e.g. %s)" % stem)
+	if not used_mesh:
+		var mesh_i := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = size
+		mesh_i.mesh = box
+		mesh_i.position.y = size.y * 0.5
+		mesh_i.material_override = _facade_material(seed_i, size)
+		body.add_child(mesh_i)
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size
 	col.shape = shape
+	col.position.y = size.y * 0.5
 	body.add_child(col)
 	add_child(body)
 
 func _facade_material(seed_i: int, size: Vector3) -> Material:
-	# Procedural window grid via spatial shader
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
@@ -130,7 +141,6 @@ uniform float lit_chance = 0.35;
 uniform float seed = 1.0;
 void fragment() {
 	vec2 uv = UV;
-	// Use world-ish via UV from default box
 	float fy = floor(uv.y * floors);
 	float fx = floor(uv.x * bays);
 	float frame = step(0.12, fract(uv.x * bays)) * step(fract(uv.x * bays), 0.88)
@@ -146,10 +156,8 @@ void fragment() {
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	var bricks := [
-		Color(0.42, 0.26, 0.20),
-		Color(0.32, 0.30, 0.28),
-		Color(0.38, 0.22, 0.18),
-		Color(0.28, 0.32, 0.35),
+		Color(0.42, 0.26, 0.20), Color(0.32, 0.30, 0.28),
+		Color(0.38, 0.22, 0.18), Color(0.28, 0.32, 0.35),
 	]
 	var bc: Color = bricks[seed_i % bricks.size()]
 	mat.set_shader_parameter("brick_color", Vector3(bc.r, bc.g, bc.b))
@@ -168,16 +176,27 @@ func _mat(c: Color, rough: float) -> StandardMaterial3D:
 func _add_parked_car(pos: Vector3, mat: Material) -> void:
 	var body := StaticBody3D.new()
 	body.position = pos
-	var mesh_i := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(1.8, 0.85, 4.0)
-	mesh_i.mesh = box
-	mesh_i.material_override = mat
-	body.add_child(mesh_i)
+	body.position.y = 0.0
+	var seed_i := int(abs(pos.x * 3.0 + pos.z * 7.0)) % 997
+	var stem: String = AssetContinuum.pick_vehicle(seed_i)
+	var car_size := Vector3(1.8, 0.85, 4.0)
+	if stem != "":
+		var vis: Node3D = AssetContinuum.instantiate_vehicle_stem(stem)
+		AssetContinuum.fit_to_size(vis, car_size, true)
+		body.add_child(vis)
+	else:
+		var mesh_i := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = car_size
+		mesh_i.mesh = box
+		mesh_i.position.y = car_size.y * 0.5
+		mesh_i.material_override = mat
+		body.add_child(mesh_i)
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(1.8, 0.85, 4.0)
+	shape.size = car_size
 	col.shape = shape
+	col.position.y = car_size.y * 0.5
 	body.add_child(col)
 	add_child(body)
 

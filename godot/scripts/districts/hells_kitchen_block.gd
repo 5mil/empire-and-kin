@@ -60,6 +60,10 @@ func _build_grid() -> void:
 				_add_static_box(Vector3(ix + o, 0.12, iz), Vector3(0.6, 0.02, road_width * 0.7), mat_xwalk, false)
 				_add_static_box(Vector3(ix, 0.12, iz + o), Vector3(road_width * 0.7, 0.02, 0.6), mat_xwalk, false)
 
+	var _rt = load("res://scripts/districts/road_tiles.gd")
+	if _rt:
+		_rt.dress(self, origin, avenue_count, street_count, avenue_spacing, street_spacing, road_width)
+
 	if use_footprint_json and _load_footprint_buildings():
 		return
 

@@ -21,3 +21,10 @@ zig-out/
 *.swp
 *~
 .import/
+
+# Local CC0 binaries (fetch with tools/fetch_cc0_assets.sh)
+assets/cc0/
+assets/.cache/
+godot/assets/cc0
+godot/assets/generated
+godot/.godot/

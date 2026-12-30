@@ -1,11 +1,12 @@
 extends RigidBody3D
-## Arcade vehicle — BETA Phase 5 controls + heat on heavy crashes.
+## Arcade vehicle — Phase 5 controls + damage; Kenney Car Kit skin when available.
 
 enum VehicleType { SEDAN, TAXI, TRUCK, MOTORCYCLE }
 
 @export var vehicle_type: VehicleType = VehicleType.SEDAN
 @export var max_speed: float = 28.0
 @export var health: int = 100
+@export var skin_stem: String = ""
 
 var occupied: bool = false
 var _steer: float = 0.0
@@ -24,6 +25,30 @@ func _ready() -> void:
 	contact_monitor = true
 	max_contacts_reported = 4
 	body_entered.connect(_on_body_entered)
+	call_deferred("_apply_kenney_skin")
+
+func _apply_kenney_skin() -> void:
+	var stem := skin_stem
+	if stem == "":
+		match vehicle_type:
+			VehicleType.TAXI:
+				stem = "taxi"
+			VehicleType.TRUCK:
+				stem = "truck"
+			_:
+				stem = AssetContinuum.pick_player_vehicle()
+	if stem == "":
+		stem = AssetContinuum.pick_vehicle(0)
+	if stem == "":
+		return
+	var box_mesh := get_node_or_null("Mesh") as MeshInstance3D
+	if box_mesh:
+		box_mesh.visible = false
+	var vis: Node3D = AssetContinuum.instantiate_vehicle_stem(stem)
+	AssetContinuum.fit_to_size(vis, Vector3(1.9, 0.9, 4.2), true)
+	vis.name = "KenneySkin"
+	add_child(vis)
+	print("[vehicle] skinned as %s" % stem)
 
 func _apply_tuning() -> void:
 	match vehicle_type:

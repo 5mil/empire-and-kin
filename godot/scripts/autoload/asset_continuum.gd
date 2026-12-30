@@ -1,21 +1,29 @@
 extends Node
-## glTF continuum: T0 boxes, T2 Kenney/Quaternius GLB when present under assets/cc0.
+## glTF continuum: T0 boxes, T2 Kenney GLB when present under assets/cc0.
 
 signal resolved(recipe_id: String, tier: int)
 
 const CC0_ROOT := "res://assets/cc0"
 const GEN_ROOT := "res://assets/generated"
 
+const PREFERRED_CARS := [
+	"sedan", "sedan-sports", "taxi", "police", "suv", "hatchback-sports",
+	"van", "delivery", "truck", "ambulance"
+]
+
 var _cache: Dictionary = {}
 var _index: Dictionary = {}
 var _buildings: PackedStringArray = []
 var _vehicles: PackedStringArray = []
 var _trees: PackedStringArray = []
+var _characters: PackedStringArray = []
+var _roads: PackedStringArray = []
 
 func _ready() -> void:
 	_rebuild_index()
-	print("[continuum] indexed %d glb (buildings=%d vehicles=%d trees=%d)" % [
-		_index.size(), _buildings.size(), _vehicles.size(), _trees.size()
+	print("[continuum] indexed %d glb (bld=%d veh=%d trees=%d chars=%d roads=%d)" % [
+		_index.size(), _buildings.size(), _vehicles.size(), _trees.size(),
+		_characters.size(), _roads.size()
 	])
 
 func _rebuild_index() -> void:
@@ -23,11 +31,15 @@ func _rebuild_index() -> void:
 	_buildings = PackedStringArray()
 	_vehicles = PackedStringArray()
 	_trees = PackedStringArray()
+	_characters = PackedStringArray()
+	_roads = PackedStringArray()
 	for root in [CC0_ROOT, GEN_ROOT]:
 		_scan_dir(root)
 	_buildings.sort()
 	_vehicles.sort()
 	_trees.sort()
+	_characters.sort()
+	_roads.sort()
 
 func _scan_dir(path: String) -> void:
 	var dir := DirAccess.open(path)
@@ -50,12 +62,19 @@ func _scan_dir(path: String) -> void:
 				if not _buildings.has(stem):
 					_buildings.append(stem)
 			elif low.contains("/vehicles/"):
-				if not stem.begins_with("debris") and stem not in ["box", "cone", "cone-flat"]:
+				if not stem.begins_with("debris") and not stem.begins_with("wheel") and stem not in ["box", "cone", "cone-flat"]:
 					if not _vehicles.has(stem):
 						_vehicles.append(stem)
+			elif low.contains("/characters/") or stem.begins_with("character-"):
+				if stem.begins_with("character-male") or stem.begins_with("character-female") or stem == "character-worker":
+					if not _characters.has(stem):
+						_characters.append(stem)
 			elif stem.begins_with("tree_") or stem.begins_with("tree-"):
 				if not _trees.has(stem):
 					_trees.append(stem)
+			elif low.contains("/environment/") and stem.begins_with("road-"):
+				if not _roads.has(stem):
+					_roads.append(stem)
 		name = dir.get_next()
 	dir.list_dir_end()
 
@@ -68,6 +87,12 @@ func list_vehicles() -> PackedStringArray:
 func list_trees() -> PackedStringArray:
 	return _trees
 
+func list_characters() -> PackedStringArray:
+	return _characters
+
+func list_roads() -> PackedStringArray:
+	return _roads
+
 func has_mesh_assets() -> bool:
 	return not _index.is_empty()
 
@@ -75,10 +100,33 @@ func pick_building(seed_i: int) -> String:
 	return "" if _buildings.is_empty() else _buildings[seed_i % _buildings.size()]
 
 func pick_vehicle(seed_i: int) -> String:
-	return "" if _vehicles.is_empty() else _vehicles[seed_i % _vehicles.size()]
+	if _vehicles.is_empty():
+		return ""
+	var preferred: PackedStringArray = []
+	for p in PREFERRED_CARS:
+		if _index.has(p) and _vehicles.has(p):
+			preferred.append(p)
+	if preferred.size() > 0:
+		return preferred[seed_i % preferred.size()]
+	return _vehicles[seed_i % _vehicles.size()]
+
+func pick_player_vehicle() -> String:
+	for p in ["sedan", "sedan-sports", "taxi", "suv"]:
+		if _index.has(p):
+			return p
+	return pick_vehicle(0)
 
 func pick_tree(seed_i: int) -> String:
 	return "" if _trees.is_empty() else _trees[seed_i % _trees.size()]
+
+func pick_character(seed_i: int) -> String:
+	return "" if _characters.is_empty() else _characters[seed_i % _characters.size()]
+
+func has_road(stem: String) -> bool:
+	return _index.has(stem)
+
+func has_stem(stem: String) -> bool:
+	return _index.has(stem)
 
 func instantiate(recipe_id: String, fallback_size: Vector3, fallback_color: Color) -> Node3D:
 	var n := Node3D.new()
@@ -168,6 +216,7 @@ func _find_glb(recipe_id: String) -> String:
 	for p in [
 		"%s/buildings/%s.glb" % [CC0_ROOT, slug],
 		"%s/vehicles/%s.glb" % [CC0_ROOT, slug],
+		"%s/characters/%s.glb" % [CC0_ROOT, slug],
 		"%s/props/%s.glb" % [CC0_ROOT, slug],
 		"%s/environment/%s.glb" % [CC0_ROOT, slug],
 	]:

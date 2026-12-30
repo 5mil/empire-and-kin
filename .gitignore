@@ -1,0 +1,23 @@
+# Godot
+.godot/
+*.translation
+export_credentials.cfg
+
+# Builds
+build/
+*.exe
+*.x86_64
+*.apk
+*.aab
+*.dmg
+*.app
+
+# Zig (legacy)
+.zig-cache/
+zig-out/
+
+# OS / editor
+.DS_Store
+*.swp
+*~
+.import/
